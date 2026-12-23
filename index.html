@@ -11,7 +11,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;min-height:100vh;color:var(--ink);background:linear-gradient(160deg,var(--cream),#fdeef0 50%,#eeeafa) fixed;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
-.en{display:block}.ko{display:block;font-size:.88em;color:var(--sub);font-weight:400}
+.en,.one{display:block}.ko{display:block;font-size:.88em;color:var(--sub);font-weight:400}
 h1,h2,h3{margin:0;line-height:1.3}
 h1 .en,.serif{font-family:Georgia,"Times New Roman","Apple SD Gothic Neo","Malgun Gothic",serif}
 h1{font-size:clamp(1.8rem,6vw,2.6rem)}h1 .ko{font-size:.5em;margin-top:.3em}
@@ -55,6 +55,31 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:8px 10px
 @keyframes rise{from{opacity:0;transform:translateY(50px) scale(.94)}}
 .name{font-size:clamp(2.3rem,11vw,3.4rem);font-weight:700;color:var(--wax);line-height:1.2}
 .round{font-size:.85rem;color:var(--sub)}
+/* 학생의 비밀 편지: 봉투가 열리고 편지지가 올라온다 */
+.mail{--w:min(84vw,380px);position:relative;width:var(--w);height:calc(var(--w)*.66);margin:0;padding:0;border:0;border-radius:16px;background:none;perspective:900px;transition:margin .9s .5s ease-out;min-height:0;font-weight:400}
+.mail:hover{background:none}.mail:disabled{opacity:1}
+.mail>span{position:absolute}
+.mail .back{inset:0;border-radius:16px;background:#e9a9b6;box-shadow:0 16px 34px rgba(110,70,95,.24)}
+.mail .paper{z-index:1;left:6%;right:6%;top:5%;height:90%;border-radius:10px;padding:16px 12px 0;text-align:center;color:var(--ink);background:radial-gradient(circle at 10px 10px,#f7d3d9 2px,transparent 2.5px) 0 0/20px 20px,var(--paper);box-shadow:0 4px 14px rgba(110,70,95,.2);transition:transform 1s .8s cubic-bezier(.3,1.35,.5,1)}
+.mail .paper>span{display:block}.mail .paper::after{content:"";position:absolute;left:0;right:0;top:98%;height:42%;background:var(--paper);opacity:0}.mail.open .paper::after{opacity:1;transition:opacity 0s 1.35s}
+.mail .in{height:100%;background:var(--paper);border-radius:8px 8px 0 0;padding:12px 8px 0}
+.mail .buddy{font-weight:700;color:var(--wax);line-height:1.2;margin:4px 0;font-size:calc(var(--w)*.13)}
+.mail .buddy.mid{font-size:calc(var(--w)*.085)}.mail .buddy.long{font-size:calc(var(--w)*.06)}
+.mail .pocket{z-index:2;inset:0;border-radius:16px;background:linear-gradient(115deg,#fbe4e8 50%,#f8d9df 50%);clip-path:polygon(0 0,50% 56%,100% 0,100% 100%,0 100%)}
+.mail .lid{inset:0 0 auto;height:63%;border-radius:16px 16px 0 0;background:linear-gradient(#f3c3cc,#eeb0bd);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .7s .2s ease-in,z-index 0s .6s;z-index:3}
+.mail .seal{left:50%;top:60%;z-index:4;width:20%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:47% 53% 50% 50%/52% 48% 53% 47%;background:var(--wax);box-shadow:inset 0 0 0 5px #c9637a,0 3px 8px rgba(80,20,40,.35);color:#fff;display:grid;place-items:center;transition:.35s}
+.mail .seal svg{width:46%}
+.mail:not(.open){animation:hop 2.6s ease-in-out infinite;--up:-8px}
+.mail.open{margin-top:calc(var(--w)*.46)}
+.mail.open .seal{opacity:0;transform:translate(-50%,-50%) scale(1.6)}
+.mail.open .lid{transform:rotateX(180deg);z-index:0}
+.mail.open .paper{transform:translateY(-76%)}
+.mail .fly{left:var(--x);top:30%;z-index:5;width:var(--s);opacity:0;color:var(--c);pointer-events:none}
+.mail .fly svg{display:block;width:100%}
+.mail.open .fly{animation:fly 2.6s var(--d) ease-out forwards}
+@keyframes fly{0%{opacity:0;transform:translateY(20px) scale(.4)}20%{opacity:1}100%{opacity:0;transform:translate(var(--dx),calc(var(--w)*-.95)) rotate(var(--r)) scale(1.1)}}
+.center{overflow-x:clip}.after{visibility:hidden;opacity:0;transition:opacity .8s 1.8s}.after.on{visibility:visible;opacity:1}
+button.main.huge{font-size:1.25rem;padding:16px 34px;border-radius:20px;box-shadow:var(--shadow)}
 /* 첫 화면 그림 */
 .friends{width:min(92vw,720px,96vh)}.friends svg{display:block;width:100%;height:auto;overflow:hidden;border-radius:20px;box-shadow:var(--shadow)}
 .home{gap:20px}
@@ -77,7 +102,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:8px 10px
 dialog{border:0;border-radius:22px;padding:26px;max-width:min(92vw,460px);color:var(--ink);background:var(--paper);box-shadow:0 20px 60px rgba(60,30,50,.35)}
 dialog::backdrop{background:rgba(67,52,74,.45)}
 dialog .row{justify-content:flex-end;margin-top:20px}
-@media print{body{background:#fff}.noprint{display:none!important}.teacher{padding:0;max-width:none}.cards{grid-template-columns:repeat(3,1fr);gap:6mm}.qr{border-radius:0}}
+@media print{body{background:#fff}.noprint{display:none!important}.teacher{padding:0;max-width:none}@page{size:A4 portrait;margin:10mm}.cards{grid-template-columns:repeat(3,1fr);gap:0;padding-right:2px}.qr{border-radius:0;height:68mm;margin:0 -1px -1px 0;padding:2mm;gap:1mm;align-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}.qr svg{width:43mm;height:43mm}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}}
 </style>
 </head>
@@ -99,8 +124,9 @@ function h(tag, attrs, ...kids) {
   el.append(...kids.flat().filter(x => x != null && x !== false));
   return el;
 }
-// 영어 아래에 한국어를 붙인다
-const bi = (en, ko) => [h('span', { class: 'en', lang: 'en' }, en), h('span', { class: 'ko' }, ko)];
+// 영어를 켜면 영어 아래에 한국어를 붙이고, 끄면 한국어만 보여 준다
+let english = false;
+const bi = (en, ko) => !english ? [h('span', { class: 'one' }, ko)] : [h('span', { class: 'en', lang: 'en' }, en), h('span', { class: 'ko' }, ko)];
 const btn = (en, ko, onclick, cls = '') => h('button', { type: 'button', class: cls, onclick }, bi(en, ko));
 const show = (...els) => { app.replaceChildren(...els); scrollTo(0, 0); };
 const hasFinal = s => { const c = s.charCodeAt(s.length - 1) - 0xAC00; return c >= 0 && c < 11172 ? c % 28 > 0 : null; };
@@ -165,8 +191,8 @@ function mix(bytes, seed) {
   });
 }
 const checksum = b => b.reduce((s, x) => (s * 31 + x) % 65521, 7);
-function pack(name, buddy, round) {
-  const body = new TextEncoder().encode(JSON.stringify([name, buddy, round]));
+function pack(name, buddy, en) {
+  const body = new TextEncoder().encode(JSON.stringify(en ? [name, buddy, 1] : [name, buddy]));
   const c = checksum(body), seed = crypto.getRandomValues(new Uint8Array(4));
   const all = [...seed, ...mix(Uint8Array.of(c >> 8, c & 255, ...body), new DataView(seed.buffer).getUint32(0))];
   return btoa(String.fromCharCode(...all)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -176,8 +202,8 @@ function unpack(code) {
     const all = Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
     const b = mix(all.slice(4), new DataView(all.buffer).getUint32(0)), body = b.slice(2);
     if (checksum(body) !== b[0] * 256 + b[1]) return null;
-    const [name, buddy, round] = JSON.parse(new TextDecoder().decode(body));
-    return { name, buddy, round };
+    const [name, buddy, en] = JSON.parse(new TextDecoder().decode(body));
+    return { name, buddy, english: en === 1 };
   } catch { return null; }
 }
 
@@ -247,52 +273,42 @@ function qrSvg(text) {
   svg.append(bg, p); return svg;
 }
 
-/* ========== 5. 저장 (교사 비밀번호로 암호화) ========== */
-let state = null, vault = null, saving = Promise.resolve();
-const b64 = u => btoa(Array.from(u, c => String.fromCharCode(c)).join('')), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-async function makeKey(pw, salt) {
-  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 300000 }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+/* ========== 5. 저장 (이 기기의 브라우저에만) ========== */
+const STORE = KEY + '-data';
+let state = null, canSave = true;
+const b64 = u => btoa(Array.from(u, c => String.fromCharCode(c)).join(''));
+const newState = () => ({ status: 'ready', students: [], avoid: [], pairs: {}, round: '', order: [], pos: 0, open: false, english: false });
+const savedEnglish = () => { try { return !!JSON.parse(localStorage.getItem(STORE)).english; } catch { return false; } };
+const valid = s => s && ['ready', 'drawing', 'reveal'].includes(s.status) && [s.students, s.avoid, s.order].every(Array.isArray) && s.pairs && typeof s.pairs === 'object';
+function load() {
+  try {
+    localStorage.setItem(STORE + '-test', '1'); localStorage.removeItem(STORE + '-test'); canSave = true;
+    const s = JSON.parse(localStorage.getItem(STORE));
+    state = valid(s) ? s : newState();
+  } catch { canSave = false; state = newState(); }
+  english = !!state.english;
 }
 function save() {
-  if (!vault) return saving; // 연습 모드에서는 저장하지 않는다
-  const text = JSON.stringify(state), v = vault;
-  saving = saving.then(async () => {
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, v.key, new TextEncoder().encode(text));
-    localStorage.setItem(KEY, JSON.stringify({ app: KEY, salt: b64(v.salt), iv: b64(iv), data: b64(new Uint8Array(data)) }));
-  }).catch(() => ask('Your changes could not be saved on this device.', '이 기기에 저장하지 못했습니다. 브라우저의 시크릿 모드가 아닌지 확인해 주세요.', 'OK', '확인'));
-  return saving;
+  if (!canSave) return; // 저장할 수 없는 창에서는 연습만 한다
+  try { localStorage.setItem(STORE, JSON.stringify(state)); }
+  catch { ask('Your changes could not be saved on this device.', '이 기기에 저장하지 못했습니다. 브라우저의 저장 공간을 확인해 주세요.', 'OK', '확인'); }
 }
-async function unlock(pw) {
-  const f = JSON.parse(localStorage.getItem(KEY)), salt = unb64(f.salt), key = await makeKey(pw, salt);
-  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(f.iv) }, key, unb64(f.data));
-  vault = { key, salt }; state = JSON.parse(new TextDecoder().decode(plain));
-}
-const newState = () => ({ status: 'ready', students: [], avoid: [], pairs: {}, round: '', order: [], pos: 0, open: false });
-async function createVault(pw) {
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  vault = { key: await makeKey(pw, salt), salt };
-  state = newState();
-  await save();
-}
-async function backup() {
-  await saving;
-  const a = h('a', { href: URL.createObjectURL(new Blob([localStorage.getItem(KEY)], { type: 'application/json' })), download: 'secret-buddy-backup.json' });
+function backup() { // 피해야 할 짝은 이 컴퓨터에만 두고 백업 파일에는 넣지 않는다
+  const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ app: KEY, state: { ...state, avoid: [] } })], { type: 'application/json' })), download: 'secret-buddy-backup.json' });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 function restore() {
   const inp = h('input', { type: 'file', accept: '.json', onchange: async () => {
     try {
-      const text = await inp.files[0].text(), f = JSON.parse(text);
-      if (f.app !== KEY || !f.salt || !f.iv || !f.data) throw 0;
-      if (localStorage.getItem(KEY) && !await ask('Replace the data on this device with the backup?', '이 기기의 기존 자료를 백업 파일의 내용으로 바꿀까요?', 'Replace', '바꾸기')) return;
-      localStorage.setItem(KEY, text); state = vault = null; loginView();
-    } catch { ask("This isn't a Secret Buddy backup file.", '마니또 앱의 백업 파일이 아닙니다.', 'OK', '확인'); }
+      const f = JSON.parse(await inp.files[0].text());
+      if (f.app !== KEY || !valid(f.state)) throw 0;
+      if (state.students.length && !await ask('Replace the data on this device with the backup?', '이 기기의 기존 자료를 백업 파일의 내용으로 바꿀까요?', 'Replace', '바꾸기')) return;
+      const ids = new Set(f.state.students.map(s => s.id));
+      state = { ...f.state, avoid: state.avoid.filter(p => p.every(id => ids.has(id))) }; english = !!state.english; save(); teacherView();
+    } catch { ask("This isn't a Secret Buddy backup file.", '이 앱에서 쓸 수 있는 백업 파일이 아닙니다.', 'OK', '확인'); }
   } });
   inp.click();
 }
-
 /* ========== 6. 학생 화면 ========== */
 function envelope(onopen, cls = '') {
   const seal = h('span', { class: 'seal' });
@@ -304,19 +320,33 @@ function envelope(onopen, cls = '') {
   return e;
 }
 function studentView(code) {
-  const l = unpack(code);
+  const l = unpack(code); english = !!l && l.english;
   if (!l) return show(h('div', { class: 'center' }, h('h1', {}, bi("This link doesn't work.", '사용할 수 없는 링크입니다.')), h('p', {}, bi('Please ask your teacher.', '선생님께 문의해 주세요.'))));
   show(h('div', { class: 'center' },
     h('h1', {}, bi(`Hello, ${l.name}!`, `안녕하세요, ${l.name}님!`)),
-    h('p', {}, bi('Open your secret letter.', '비밀 편지를 열어 보세요.')),
-    envelope(() => buddyView(l)),
+    h('p', {}, bi('A secret letter is waiting for you.', '비밀 편지가 기다리고 있어요.')),
+    btn('My Secret Buddy', '나의 비밀친구', () => letterView(l), 'main huge'),
     h('p', { class: 'round' }, bi(`Not ${l.name}? Please tell your teacher.`, '본인이 아닌가요? 열지 말고 선생님께 말씀해 주세요.'))));
 }
-function buddyView(l) {
-  show(h('div', { class: 'center' }, h('div', { class: 'letter' },
-    h('p', { class: 'serif' }, h('span', { class: 'en', lang: 'en' }, 'Your Secret Buddy is'), h('span', { class: 'name' }, l.buddy), h('span', { class: 'ko' }, `당신의 마니또는 ${l.buddy}입니다.`)),
-    h('p', {}, bi('Be kind, and keep it a secret!', '몰래 친절을 베풀고, 비밀은 꼭 지켜 주세요!')),
-    h('p', { class: 'round' }, l.round))));
+const HEART = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21C5 15.5 2.500 12 2.500 8.300A5 5 0 0 1 12 6a5 5 0 0 1 9.500 2.300C21.500 12 19 15.500 12 21z"/></svg>';
+function letterView(l) {
+  const hint = h('p', {}, bi('Tap the envelope.', '봉투를 눌러 열어 보세요.'));
+  const after = h('p', { class: 'after' }, bi('Be kind, and keep it a secret!', '몰래 친절을 베풀고, 비밀은 꼭 지켜 주세요!'));
+  const paper = h('span', { class: 'paper', role: 'status' }), seal = h('span', { class: 'seal' });
+  seal.innerHTML = HEART;
+  const flies = Array.from({ length: 9 }, (_, i) => {
+    const f = h('span', { class: 'fly', style: `--x:${8 + i * 10}%;--s:${14 + i * 7 % 13}px;--d:${1 + i * 4 % 9 / 10}s;--dx:${(i - 4) * 14}px;--r:${(i % 2 ? 1 : -1) * 25}deg;--c:${['#e8798d', '#b9a4e0', '#f2a1ae'][i % 3]}` });
+    f.innerHTML = HEART; return f;
+  });
+  const mail = h('button', { type: 'button', class: 'mail', 'aria-label': 'Open the letter 편지 열기', onclick: () => {
+    if (mail.classList.contains('open')) return;
+    const size = l.buddy.length > 10 ? ' long' : l.buddy.length > 5 ? ' mid' : '';
+    paper.append(h('span', { class: 'in' }, english ? h('span', { class: 'en serif', lang: 'en' }, 'My Secret Buddy is') : h('span', { class: 'one' }, '나의 비밀친구는'),
+      h('span', { class: 'en buddy serif' + size }, l.buddy), english ? h('span', { class: 'ko' }, `나의 비밀친구는 ${l.buddy}입니다.`) : h('span', { class: 'one' }, '입니다.')));
+    mail.removeAttribute('aria-label'); mail.classList.add('open'); hint.hidden = true; after.classList.add('on');
+  } }, h('span', { class: 'back' }), paper, h('span', { class: 'pocket' }), h('span', { class: 'lid' }), seal, flies);
+  show(h('div', { class: 'center' }, h('h1', {}, bi('My Secret Buddy', '나의 비밀친구')), mail, hint, after));
+  mail.focus({ preventScroll: true });
 }
 /* 첫 화면 그림: 소풍에서 함께 노는 친구들 */
 const HAIR = {
@@ -367,54 +397,37 @@ function friendsArt() {
   return fig;
 }
 function homeView() {
+  english = savedEnglish();
   show(h('div', { class: 'center home' },
     h('h1', {}, bi('Find Your Secret Buddy', '나의 마니또를 찾아보세요')),
     friendsArt(),
-    h('p', {}, bi('Scan the QR code on your card.', '나눠 받은 카드의 QR을 찍어 주세요.')),
-    btn("I'm the teacher", '선생님으로 들어가기', loginView, 'link')));
+    h('p', {}, bi('Got a card? Scan its QR code.', '카드를 받았다면 카드의 QR을 찍어 주세요.')),
+    btn('Start', '시작하기', enterTeacher, 'main')));
 }
 
 /* ========== 7. 교사 화면 ========== */
-function loginView() {
-  if (state) return teacherView();
-  if (!crypto.subtle) return show(h('div', { class: 'center' }, h('h1', {}, bi("Teacher's Desk", '선생님 자리')),
-    h('p', {}, bi("This window can't save your data safely.", '이 창에서는 자료를 안전하게 저장할 수 없어 연습만 할 수 있습니다. 창을 닫거나 새로 고치면 모두 사라집니다.')),
-    btn('Practice without saving', '저장 없이 연습하기', () => { state = newState(); teacherView(); }, 'main'), btn('Back', '처음으로', homeView)));
-  let first; try { first = !localStorage.getItem(KEY); } catch { first = true; }
-  const err = h('p', { class: 'err', role: 'alert' });
-  const pw = h('input', { type: 'password', id: 'pw', autocomplete: first ? 'new-password' : 'current-password', required: true });
-  const pw2 = h('input', { type: 'password', id: 'pw2', autocomplete: 'new-password' });
-  const go = h('button', { class: 'main' }, first ? bi('Create password', '비밀번호 만들기') : bi('Open', '열기'));
-  const form = h('form', { onsubmit: async ev => {
-    ev.preventDefault(); err.replaceChildren();
-    if (first && pw.value.length < 6) return err.replaceChildren(...bi('Use at least 6 characters.', '6자 이상으로 정해 주세요.'));
-    if (first && pw.value !== pw2.value) return err.replaceChildren(...bi("The passwords don't match.", '두 비밀번호가 다릅니다.'));
-    go.disabled = true;
-    try { await (first ? createVault(pw.value) : unlock(pw.value)); teacherView(); }
-    catch { err.replaceChildren(...bi("That password doesn't match.", '비밀번호가 맞지 않습니다.')); go.disabled = false; }
-  } },
-    h('label', { for: 'pw' }, bi('Teacher password', '교사 비밀번호')), pw,
-    first && h('label', { for: 'pw2' }, bi('Type it again', '한 번 더 입력')), first && pw2, err, go,
-    first && h('p', { class: 'note' }, bi("Your password can't be recovered, so please write it down.", '비밀번호는 찾을 수 없으니 꼭 적어 두세요. 자료는 이 기기에만 저장됩니다.')));
-  show(h('div', { class: 'center' }, h('h1', {}, bi("Teacher's Desk", '선생님 자리')), h('div', { class: 'card', style: 'width:min(92vw,420px)' }, form),
-    h('div', { class: 'row', style: 'justify-content:center' }, btn('Load a backup', '백업 불러오기', restore, 'small'),
-      !first && btn('Forgot password', '비밀번호를 잊었어요', async () => {
-        if (await ask('Delete everything on this device and start over?', '비밀번호는 찾을 수 없습니다. 이 기기의 명단과 짝을 모두 지우고 새로 시작할까요? 되돌릴 수 없습니다.', 'Delete all', '모두 지우기')) { localStorage.removeItem(KEY); loginView(); }
-      }, 'small'), btn('Back', '처음으로', homeView, 'small'))));
-  pw.focus();
-}
+let avoidOpen = false; // 피해야 할 짝은 학생과 함께 볼 때를 위해 접어 둔다
+function enterTeacher() { avoidOpen = false; if (!state) load(); teacherView(); }
 const nameOf = id => state.students.find(s => s.id === id).name;
-const linkOf = id => location.href.split('#')[0] + '#' + pack(nameOf(id), nameOf(state.pairs[id]), state.round);
+const linkOf = id => location.href.split('#')[0] + '#' + pack(nameOf(id), nameOf(state.pairs[id]), english);
 const isLocal = () => !/^https?:$/.test(location.protocol) || /^(localhost|127\.|\[::1\])/.test(location.hostname);
 
 function teacherView() {
   const ready = state.status === 'ready';
   show(h('div', { class: 'teacher' },
-    h('div', { class: 'row top' }, h('h1', {}, bi("Teacher's Desk", '선생님 자리')),
-      h('div', { class: 'row' }, vault && btn('Back up', '백업 저장', backup, 'small'), vault && btn('Load', '백업 불러오기', restore, 'small'),
-        btn(vault ? 'Lock' : 'End practice', vault ? '잠그기' : '연습 끝내기', async () => { await saving; state = vault = null; homeView(); }, 'small'))),
-    !vault && h('p', { class: 'warn' }, bi('Practice mode: nothing is saved.', '연습 모드입니다. 아무것도 저장되지 않으니 가짜 이름으로 해 보세요.')),
-    ...(ready ? setupCards() : roundCards())));
+    h('div', { class: 'row top' }, h('h1', {}, bi('Secret Buddy Draw', '마니또 뽑기')),
+      h('div', { class: 'row' }, btn('Back up', '백업 저장', backup, 'small'), btn('Load', '백업 불러오기', restore, 'small'),
+        btn('Home', '첫 화면으로', () => { state = null; homeView(); }, 'small'))),
+    canSave ? h('p', { class: 'note' }, bi('The pairs are saved on this computer.', '짝은 이 컴퓨터에 저장됩니다. 선생님과 함께 있을 때만 열어 주세요.'))
+      : h('p', { class: 'warn' }, bi('Practice mode: nothing is saved.', '연습 모드입니다. 아무것도 저장되지 않으니 가짜 이름으로 해 보세요.')),
+    ...(ready ? setupCards() : roundCards()), englishCard()));
+}
+// 영어는 선생님이 켰을 때만 한국어와 함께 나온다
+function englishCard() {
+  return h('section', { class: 'card' }, h('h2', {}, bi('English activity', '영어 활동 (선택)')),
+    h('p', {}, bi('Show English above the Korean.', '켜면 학생 편지와 공개 화면을 포함한 모든 화면에 영어가 함께 나옵니다. 이미 나눠 준 QR 카드는 바뀌지 않으니 카드를 만들기 전에 정해 주세요.')),
+    h('div', {}, h('button', { type: 'button', role: 'switch', 'aria-checked': String(english), onclick: () => { english = state.english = !english; save(); teacherView(); } },
+      bi(english ? 'English is on. Turn off' : 'Turn on', english ? '영어 켜짐 · 끄기' : '영어 꺼짐 · 켜기'))));
 }
 function setupCards() {
   const err = h('p', { class: 'err', role: 'alert' }), startErr = h('p', { class: 'err', role: 'alert' });
@@ -440,7 +453,7 @@ function setupCards() {
     } }, h('p', {}, bi('Edit name', '이름 고치기')), inp, e, h('div', { class: 'row' }, btn('Cancel', '취소', () => d.close()), h('button', { class: 'main' }, bi('Save', '저장')))));
     d.showModal();
   };
-  const options = () => [h('option', { value: '' }, 'Choose 선택'), ...state.students.map(s => h('option', { value: s.id }, s.name))];
+  const options = () => [h('option', { value: '' }, english ? 'Choose 선택' : '선택'), ...state.students.map(s => h('option', { value: s.id }, s.name))];
   const a = h('select', { 'aria-label': '첫 번째 학생' }, options()), b = h('select', { 'aria-label': '두 번째 학생' }, options());
   return [
     h('section', { class: 'card' }, h('h2', {}, bi(`1. Class list (${state.students.length})`, `학생 명단 ${state.students.length}명`)),
@@ -452,14 +465,17 @@ function setupCards() {
           if (!await ask(`Remove ${s.name}?`, `${josa(s.name, '을', '를')} 명단에서 뺄까요?`, 'Remove', '빼기')) return;
           state.students = state.students.filter(x => x !== s); state.avoid = state.avoid.filter(p => !p.includes(s.id)); redraw();
         } }, '빼기'))))),
-    h('section', { class: 'card' }, h('h2', {}, bi('2. Pairs to avoid', '피해야 할 짝 (선택)')),
+    h('section', { class: 'card' }, h('h2', {}, bi('2. Teacher settings', '선생님 설정 (선택)')),
+      h('p', {}, bi('Open this when students are not watching.', '학생이 화면을 보지 않을 때 여세요.')),
+      h('div', {}, btn(avoidOpen ? 'Hide' : 'Open', avoidOpen ? '접기' : '열기', () => { avoidOpen = !avoidOpen; teacherView(); }, 'small')),
+      ...(!avoidOpen ? [] : [h('h3', {}, bi('Pairs to avoid', '피해야 할 짝')),
       h('p', {}, bi("These two won't draw each other.", '두 학생이 서로를 뽑지 않습니다. 학생에게는 보이지 않습니다.')),
       h('div', { class: 'pick' }, a, b, btn('Add', '추가', () => {
         if (!a.value || !b.value || a.value === b.value || state.avoid.some(p => p.includes(a.value) && p.includes(b.value))) return;
         state.avoid.push([a.value, b.value]); redraw();
       })),
       h('ul', { class: 'chips' }, state.avoid.map(p => h('li', {}, `${nameOf(p[0])} ✕ ${nameOf(p[1])}`,
-        h('button', { type: 'button', onclick: () => { state.avoid = state.avoid.filter(x => x !== p); redraw(); } }, '해제'))))),
+        h('button', { type: 'button', onclick: () => { state.avoid = state.avoid.filter(x => x !== p); redraw(); } }, '해제'))))])),
     h('section', { class: 'card' }, h('h2', {}, bi('3. Start', '뽑기 시작')),
       h('p', {}, bi('Everyone gets one Secret Buddy.', '전체 짝을 한 번에 정하고 학생별 QR 카드를 만듭니다. 시작한 뒤에는 명단을 고칠 수 없습니다.')), startErr,
       h('div', {}, h('button', { type: 'button', class: 'main', disabled: state.students.length < 3, onclick: () => {
@@ -501,9 +517,9 @@ function roundCards() {
         state.status = 'reveal'; save(); document.documentElement.requestFullscreen?.().catch(() => {}); revealView();
       }, 'main'), started && btn('Start over', '처음부터 다시', () => { state.pos = 0; state.open = false; save(); teacherView(); }))),
     h('section', { class: 'card' }, h('h2', {}, bi('4. Redraw or finish', '다시 배정·마무리')),
-      h('p', {}, bi('Old cards still open the old letters, so please collect them.', '이미 나눠 준 카드는 계속 옛 편지를 보여 줍니다. 다시 배정하면 옛 카드를 꼭 거두세요. 카드와 편지에 적힌 시작 시각으로 구분할 수 있습니다.')),
+      h('p', {}, bi('Old cards still open the old letters, so please collect them.', '이미 나눠 준 카드는 계속 옛 편지를 보여 줍니다. 다시 배정하면 옛 카드를 꼭 거두세요. 새 카드와 모양이 같으니 먼저 거둔 뒤 나눠 주세요.')),
       roundErr, h('div', { class: 'row' }, btn('Draw again', '전체 다시 배정', async () => {
-        if (!await ask('Replace all pairs?', '지금 짝이 모두 사라지고 새로 정해집니다. 카드를 다시 나눠 줘야 합니다.', 'Draw again', '다시 배정')) return;
+        if (!await ask('Replace all pairs?', '지금 짝이 모두 사라지고 새로 정해집니다. 카드를 다시 나눠 줘야 합니다. 피해야 할 짝은 이 컴퓨터에서 정해 둔 것만 적용됩니다.', 'Draw again', '다시 배정')) return;
         const problem = startRound();
         if (problem) return roundErr.replaceChildren(...problem);
         save(); teacherView();
@@ -520,7 +536,7 @@ function cardsView() {
       const url = linkOf(s.id), copy = btn('Copy link', '링크 복사', async () => {
         try { await navigator.clipboard.writeText(url); copy.replaceChildren(...bi('Copied', '복사됨')); } catch { prompt('링크를 복사하세요', url); }
       }, 'small noprint');
-      return h('div', { class: 'qr' }, h('b', {}, s.name), qrSvg(url), h('small', {}, bi('Scan to open your secret letter.', 'QR을 찍어 비밀 편지를 여세요.')), h('small', { class: 'round' }, state.round), copy);
+      return h('div', { class: 'qr' }, h('b', {}, s.name), qrSvg(url), h('small', {}, bi('Scan to open your secret letter.', 'QR을 찍어 비밀 편지를 여세요.')), copy);
     }))));
 }
 
@@ -537,13 +553,13 @@ function revealView() {
     envelope(() => { state.open = true; save(); revealView(); }, 'big'), bar()));
   const next = btn(state.pos + 1 < total ? 'Next' : 'Finish', state.pos + 1 < total ? '다음' : '마치기', () => { state.pos++; state.open = false; save(); revealView(); }, 'main');
   show(h('div', { class: 'center show' }, h('p', { class: 'serif' }, bi(`Looking after ${q}`, `${josa(q, '을', '를')} 챙겨 준 사람`)),
-    h('div', { class: 'letter' }, h('p', { class: 'serif' }, h('span', { class: 'en', lang: 'en' }, 'It was'), h('span', { class: 'name' }, a + '!'), h('span', { class: 'ko' }, itWas(a)))), bar(next)));
+    h('div', { class: 'letter' }, h('p', { class: 'serif' }, english ? h('span', { class: 'en', lang: 'en' }, 'It was') : h('span', { class: 'one' }, '바로'), h('span', { class: 'name' }, a + '!'), english && h('span', { class: 'ko' }, itWas(a)))), bar(next)));
   next.focus();
 }
 
 /* ========== 9. 시작 ========== */
 function route() { const c = location.hash.slice(1); c ? studentView(c) : homeView(); }
-addEventListener('hashchange', () => { state = vault = null; route(); });
+addEventListener('hashchange', () => { state = null; route(); });
 route();
 </script>
 </body>
