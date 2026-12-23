@@ -80,6 +80,10 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:8px 10px
 @keyframes fly{0%{opacity:0;transform:translateY(20px) scale(.4)}20%{opacity:1}100%{opacity:0;transform:translate(var(--dx),calc(var(--w)*-.95)) rotate(var(--r)) scale(1.1)}}
 .center{overflow-x:clip}.after{visibility:hidden;opacity:0;transition:opacity .8s 1.8s}.after.on{visibility:visible;opacity:1}
 button.main.huge{font-size:1.25rem;padding:16px 34px;border-radius:20px;box-shadow:var(--shadow)}
+/* 영어 편지 */
+.narrow{max-width:680px}.ltext{white-space:pre-wrap;text-align:left}
+.quote{text-align:left;font-weight:400;display:grid;gap:4px}.quote .en{font-size:1.1rem;font-weight:700}
+.mailbtns{display:grid;gap:12px;justify-items:center}
 /* 첫 화면 그림 */
 .friends{width:min(92vw,720px,96vh)}.friends svg{display:block;width:100%;height:auto;overflow:hidden;border-radius:20px;box-shadow:var(--shadow)}
 .home{gap:20px}
@@ -140,7 +144,7 @@ function ask(en, ko, okEn, okKo) {
     d.replaceChildren(h('p', {}, bi(en, ko)), h('div', { class: 'row' },
       btn('Cancel', '취소', () => { d.close(); res(false); }),
       btn(okEn, okKo, () => { d.close(); res(true); }, 'main')));
-    d.onclose = () => res(false);
+    d.onclose = () => { if (!d.open) res(false); }; // 앞 창의 늦은 닫힘 신호는 무시한다
     d.showModal();
   });
 }
@@ -191,8 +195,8 @@ function mix(bytes, seed) {
   });
 }
 const checksum = b => b.reduce((s, x) => (s * 31 + x) % 65521, 7);
-function pack(name, buddy, en) {
-  const body = new TextEncoder().encode(JSON.stringify(en ? [name, buddy, 1] : [name, buddy]));
+function pack(name, buddy, en, keys = []) {
+  const body = new TextEncoder().encode(JSON.stringify(en ? [name, buddy, 1, ...keys] : [name, buddy]));
   const c = checksum(body), seed = crypto.getRandomValues(new Uint8Array(4));
   const all = [...seed, ...mix(Uint8Array.of(c >> 8, c & 255, ...body), new DataView(seed.buffer).getUint32(0))];
   return btoa(String.fromCharCode(...all)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -202,8 +206,8 @@ function unpack(code) {
     const all = Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
     const b = mix(all.slice(4), new DataView(all.buffer).getUint32(0)), body = b.slice(2);
     if (checksum(body) !== b[0] * 256 + b[1]) return null;
-    const [name, buddy, en] = JSON.parse(new TextDecoder().decode(body));
-    return { name, buddy, english: en === 1 };
+    const [name, buddy, en, w, r] = JSON.parse(new TextDecoder().decode(body));
+    return { name, buddy, english: en === 1, w, r };
   } catch { return null; }
 }
 
@@ -320,18 +324,23 @@ function envelope(onopen, cls = '') {
   return e;
 }
 function studentView(code) {
-  const l = unpack(code); english = !!l && l.english;
+  const [c, box = ''] = code.split('.'), l = unpack(c); english = !!l && l.english;
   if (!l) return show(h('div', { class: 'center' }, h('h1', {}, bi("This link doesn't work.", '사용할 수 없는 링크입니다.')), h('p', {}, bi('Please ask your teacher.', '선생님께 문의해 주세요.'))));
+  l.box = l.w && l.r && /^[\w-]{20,200}$/.test(box) ? box : '';
+  studentHome(l);
+}
+function studentHome(l) {
   show(h('div', { class: 'center' },
     h('h1', {}, bi(`Hello, ${l.name}!`, `안녕하세요, ${l.name}님!`)),
     h('p', {}, bi('A secret letter is waiting for you.', '비밀 편지가 기다리고 있어요.')),
-    btn('My Secret Buddy', '나의 비밀친구', () => letterView(l), 'main huge'),
+    btn('My Secret Buddy', '나의 비밀친구', () => letterView(l), 'main huge'), l.box && mailButtons(l),
     h('p', { class: 'round' }, bi(`Not ${l.name}? Please tell your teacher.`, '본인이 아닌가요? 열지 말고 선생님께 말씀해 주세요.'))));
 }
 const HEART = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21C5 15.5 2.500 12 2.500 8.300A5 5 0 0 1 12 6a5 5 0 0 1 9.500 2.300C21.500 12 19 15.500 12 21z"/></svg>';
 function letterView(l) {
   const hint = h('p', {}, bi('Tap the envelope.', '봉투를 눌러 열어 보세요.'));
-  const after = h('p', { class: 'after' }, bi('Be kind, and keep it a secret!', '몰래 친절을 베풀고, 비밀은 꼭 지켜 주세요!'));
+  const after = h('div', { class: 'after mailbtns' }, h('p', {}, bi('Be kind, and keep it a secret!', '몰래 친절을 베풀고, 비밀은 꼭 지켜 주세요!')),
+    l.box && btn('Cheer up my buddy', '영어로 응원 보내러 가기', () => studentHome(l), 'main'));
   const paper = h('span', { class: 'paper', role: 'status' }), seal = h('span', { class: 'seal' });
   seal.innerHTML = HEART;
   const flies = Array.from({ length: 9 }, (_, i) => {
@@ -343,7 +352,7 @@ function letterView(l) {
     const size = l.buddy.length > 10 ? ' long' : l.buddy.length > 5 ? ' mid' : '';
     paper.append(h('span', { class: 'in' }, english ? h('span', { class: 'en serif', lang: 'en' }, 'My Secret Buddy is') : h('span', { class: 'one' }, '나의 비밀친구는'),
       h('span', { class: 'en buddy serif' + size }, l.buddy), english ? h('span', { class: 'ko' }, `나의 비밀친구는 ${l.buddy}입니다.`) : h('span', { class: 'one' }, '입니다.')));
-    mail.removeAttribute('aria-label'); mail.classList.add('open'); hint.hidden = true; after.classList.add('on');
+    mail.removeAttribute('aria-label'); mail.classList.add('open'); l.opened = true; hint.hidden = true; after.classList.add('on');
   } }, h('span', { class: 'back' }), paper, h('span', { class: 'pocket' }), h('span', { class: 'lid' }), seal, flies);
   show(h('div', { class: 'center' }, h('h1', {}, bi('My Secret Buddy', '나의 비밀친구')), mail, hint, after));
   mail.focus({ preventScroll: true });
@@ -401,15 +410,195 @@ function homeView() {
   show(h('div', { class: 'center home' },
     h('h1', {}, bi('Find Your Secret Buddy', '나의 마니또를 찾아보세요')),
     friendsArt(),
-    h('p', {}, bi('Got a card? Scan its QR code.', '카드를 받았다면 카드의 QR을 찍어 주세요.')),
     btn('Start', '시작하기', enterTeacher, 'main')));
+}
+
+/* ========== 영어 편지함 (구글 시트) ==========
+   학생 링크에는 자기 편지를 쓰는 열쇠와 자기에게 온 편지를 읽는 열쇠만 담는다.
+   시트에는 이름 대신 명단 번호를 보낸다. */
+const newKey = () => Array.from({ length: 14 }, () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'[rand(52)]).join('');
+async function post(id, body) {
+  for (let t = 0; ; t++) {
+    try {
+      const r = await fetch(`https://script.google.com/macros/s/${id}/exec`, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+      const out = await r.json();
+      if (out.error !== 'busy' && out.error !== 'server' || t === 3) return out;
+    } catch (e) { if (t === 3) return { error: 'network' }; }
+    await new Promise(res => setTimeout(res, 700 * 2 ** t + rand(800))); // 한꺼번에 몰리면 잠시 뒤 다시 한다
+  }
+}
+const mailWhy = e => e === 'key' ? bi('This mailbox belongs to another computer.', '다른 컴퓨터에서 먼저 연결한 편지함입니다. 그 컴퓨터의 백업 파일을 불러와 주세요.')
+  : e === 'closed' ? bi('This mailbox is closed.', '이번 회차의 편지함이 닫혔습니다. 선생님께 말씀해 주세요.')
+  : e === 'already' ? bi('You already sent a message.', '이미 응원을 보냈습니다. 한 번만 보낼 수 있습니다.')
+  : bi("Can't reach the mailbox. Try again soon.", '편지함에 연결하지 못했습니다. 인터넷을 확인하고 잠시 뒤 다시 해 주세요.');
+const mailOn = () => english && !!state.mailbox;
+
+/* 선생님: 연결, 카드 준비, 확인 */
+function mailboxPart() {
+  const err = h('p', { class: 'err', role: 'alert' });
+  if (state.mailbox) return [h('p', { class: 'note' }, bi('The letter box is connected.', '편지함이 연결되었습니다. 이제 만드는 QR 카드로 학생이 pep talk과 영어 명언을 보내고 받을 수 있습니다.')),
+    h('div', {}, btn('Disconnect', '연결 끊기', async () => {
+      if (!await ask('Disconnect the letter box?', '이 앱에서 편지함 연결을 끊을까요? 시트에 있는 편지는 지워지지 않습니다.', 'Disconnect', '끊기')) return;
+      state.mailbox = null; save(); teacherView();
+    }, 'small'))];
+  const url = h('input', { id: 'mailurl', type: 'url', placeholder: 'https://script.google.com/macros/s/.../exec', autocomplete: 'off' });
+  const go = btn('Connect', '연결하기', async () => {
+    const m = url.value.trim().match(/^https:\/\/script\.google\.com\/macros\/s\/([\w-]{20,200})\/exec$/);
+    if (!m) return err.replaceChildren(...bi('Please check the address.', '주소를 확인해 주세요. https://script.google.com/macros/s/ 로 시작하고 /exec 로 끝나야 합니다.'));
+    go.disabled = true; err.replaceChildren();
+    const s = state, box = { id: m[1], key: state.mailKey ||= newKey() + newKey() }, out = await post(box.id, { do: 'connect', key: box.key });
+    if (state !== s) return;
+    if (!out.ok) { go.disabled = false; return err.replaceChildren(...mailWhy(out.error)); }
+    state.mailbox = box; if (state.mail?.id !== box.id) state.mail = null; save(); teacherView();
+  });
+  return [h('label', { for: 'mailurl' }, bi('Letter box address', '학생이 pep talk과 영어 명언을 주고받게 하려면 편지함 주소를 붙여넣으세요. 만드는 방법은 "편지함만들기" 안내에 있습니다. 비워 두면 안내 문장만 영어로 나옵니다.')), url, err, h('div', {}, go)];
+}
+const giverOf = id => Object.keys(state.pairs).find(g => state.pairs[g] === id);
+async function openCards() {
+  if (mailOn() && !state.mail?.ok) {
+    const s = state;
+    show(h('div', { class: 'center' }, h('p', { role: 'status' }, bi('Preparing the letter box...', '편지함을 준비하고 있습니다...'))));
+    if (!s.mail) s.mail = { ok: false, id: s.mailbox.id, keys: Object.fromEntries(s.students.map(x => [x.id, [newKey(), newKey()]])) };
+    save();
+    const out = await post(s.mailbox.id, { do: 'register', key: s.mailbox.key, round: s.round, slots: s.students.map((x, i) => [i + 1, ...s.mail.keys[x.id]]) });
+    if (state !== s) return;
+    if (!out.ok) { teacherView(); return ask("The cards aren't ready.", '편지함에 연결하지 못해 카드를 만들지 못했습니다. 인터넷을 확인하고 다시 해 주세요. 응원 보내기 없이 쓰려면 영어 활동에서 연결을 끊어 주세요.', 'OK', '확인'); }
+    s.mail.ok = true; save();
+  }
+  cardsView();
+}
+function mailCard() {
+  if (!state.mailbox || !state.mail?.ok) return false;
+  return h('section', { class: 'card' }, h('h2', {}, bi('English messages', '영어 응원 확인')),
+    h('p', {}, bi('Messages are delivered right away. You can hide them.', '학생이 목록에서 고른 pep talk이나 명언이 보내는 즉시 전달됩니다. 필요하면 숨길 수 있습니다.')),
+    h('div', {}, btn('Read the messages', '응원 보기', async () => { if (await ask('Show all messages on this screen?', '누가 누구에게 보냈는지 화면에 나타납니다. TV에 연결되어 있지 않은지 확인하세요.', 'Show', '보기')) lettersView(); })));
+}
+async function lettersView() {
+  const s = state, list = h('div', { class: 'teacher', style: 'padding:0' }, h('p', { role: 'status' }, bi('Loading...', '불러오는 중입니다...')));
+  show(h('div', { class: 'teacher' }, h('div', { class: 'row' }, btn('Back', '돌아가기', teacherView), btn('Refresh', '새로 불러오기', lettersView)), list));
+  const out = await post(s.mailbox.id, { do: 'list', key: s.mailbox.key });
+  if (state !== s || !list.isConnected) return;
+  if (!out.ok) return list.replaceChildren(h('p', { class: 'err' }, mailWhy(out.error)));
+  const by = new Map(out.letters.map(x => [x.w, x])), of = x => by.get(s.mail.keys[x.id]?.[0]);
+  const done = s.students.filter(x => of(x)?.text), wait = s.students.filter(x => !of(x)?.text);
+  list.replaceChildren(...[
+    h('p', { class: 'note' }, bi(`${done.length} of ${s.students.length} sent`, `${s.students.length}명 중 ${done.length}명이 보냈습니다.`)),
+    ...done.map(x => {
+      const l = of(x), err = h('p', { class: 'err' });
+      const b = btn(l.hidden ? 'Show again' : 'Hide', l.hidden ? '숨김 풀기' : '숨기기', async () => {
+        b.disabled = true;
+        const r = await post(s.mailbox.id, { do: 'hide', key: s.mailbox.key, w: l.w, hidden: !l.hidden });
+        if (!list.isConnected) return;
+        if (r.ok) return lettersView();
+        b.disabled = false; err.replaceChildren(...mailWhy(r.error));
+      }, 'small');
+      return h('section', { class: 'card' }, h('h3', {}, `${x.name} → ${nameOf(s.pairs[x.id])}`), l.hidden && h('p', { class: 'warn' }, bi('Hidden', '숨긴 응원입니다. 받는 학생에게 보이지 않습니다.')),
+        h('p', { class: 'ltext' }, l.text), err, h('div', {}, b));
+    }),
+    wait.length && h('p', { class: 'note' }, bi('Not yet: ', '아직 보내지 않은 학생: '), wait.map(x => x.name).join(', '))].filter(Boolean));
+}
+
+/* 학생: 쓰기와 받기 */
+// [영어, 말한 사람이나 작품(속담이면 Proverb), 뜻]
+const QUOTES = [
+  ['Courage', '용기', [
+    ['I am not afraid of storms, for I am learning how to sail my ship.', 'Louisa May Alcott, Little Women', '나는 폭풍이 두렵지 않아. 내 배를 모는 법을 배우고 있으니까.'],
+    ['The only thing we have to fear is fear itself.', 'Franklin D. Roosevelt', '우리가 두려워할 것은 두려움 그 자체뿐이다.'],
+    ['Though she be but little, she is fierce.', "William Shakespeare, A Midsummer Night's Dream", '작아 보여도 그는 누구보다 당차다.'],
+    ['Fall seven times, stand up eight.', 'Proverb', '일곱 번 넘어져도 여덟 번 일어나라.']]],
+  ['Keep going', '꾸준함', [
+    ['A journey of a thousand miles begins with a single step.', 'Lao Tzu', '천 리 길도 한 걸음부터.'],
+    ['Slow and steady wins the race.', 'Aesop', '느려도 꾸준하면 이긴다.'],
+    ['Rome was not built in a day.', 'Proverb', '로마는 하루아침에 이루어지지 않았다.'],
+    ['Where there is a will, there is a way.', 'Proverb', '뜻이 있는 곳에 길이 있다.']]],
+  ['Hope', '희망', [
+    ['Tomorrow is a new day with no mistakes in it yet.', 'L. M. Montgomery, Anne of Green Gables', '내일은 아직 아무 실수도 하지 않은 새날이야.'],
+    ['If Winter comes, can Spring be far behind?', 'Percy Bysshe Shelley', '겨울이 오면 봄이 멀겠는가?'],
+    ['Hope is the thing with feathers that perches in the soul.', 'Emily Dickinson', '희망은 영혼에 내려앉는 날개 달린 것.'],
+    ['Every cloud has a silver lining.', 'Proverb', '어떤 구름이라도 뒤편은 은빛으로 빛난다.']]],
+  ['Friendship', '우정과 친절', [
+    ['The only way to have a friend is to be one.', 'Ralph Waldo Emerson', '친구를 얻는 유일한 방법은 스스로 친구가 되는 것이다.'],
+    ['No act of kindness, no matter how small, is ever wasted.', 'Aesop', '아무리 작은 친절도 결코 헛되지 않다.'],
+    ['A friend in need is a friend indeed.', 'Proverb', '어려울 때 친구가 진짜 친구다.'],
+    ['Many hands make light work.', 'Proverb', '여럿이 함께하면 일이 가벼워진다.']]],
+  ['Be yourself', '나다움', [
+    ['To thine own self be true.', 'William Shakespeare, Hamlet', '너 자신에게 진실하라.'],
+    ['Not all those who wander are lost.', 'J. R. R. Tolkien, The Fellowship of the Ring', '헤매는 사람이 모두 길을 잃은 것은 아니다.'],
+    ['What is essential is invisible to the eye.', 'Antoine de Saint-Exupéry, The Little Prince', '가장 중요한 것은 눈에 보이지 않아.'],
+    ['Actions speak louder than words.', 'Proverb', '말보다 행동이 중요하다.']]]];
+// pep talk: [상황(영어), 상황(한국어), 영어 글, 뜻]
+const PEPS = [
+  ['Before a test', '시험을 앞둔 친구에게', "Take a deep breath. You have worked hard for this, and one test can't show everything you are. Just do your best. You've got this!", '숨을 깊게 쉬어 봐. 넌 열심히 준비했고, 시험 하나가 너의 전부를 보여 줄 수는 없어. 최선을 다하면 돼. 넌 할 수 있어!'],
+  ['After a mistake', '실수해서 속상한 친구에게', "Everyone makes mistakes. It doesn't mean you failed. It means you tried. Be kind to yourself and try again!", '누구나 실수해. 실수는 실패가 아니라 네가 도전했다는 뜻이야. 자신에게 다정하게 대하고 다시 해 보자!'],
+  ['On a tired day', '지친 친구에게', "You don't have to be perfect every day. It's okay to rest. Take a break, and start again when you're ready.", '매일 완벽할 필요는 없어. 쉬어도 괜찮아. 잠깐 쉬고, 준비가 되면 다시 시작해.'],
+  ['When you feel nervous', '떨리는 친구에게', "Feeling nervous means you care. You are braver than you think. Go out there and show them what you can do!", '떨린다는 건 그만큼 소중하게 생각한다는 뜻이야. 넌 네 생각보다 용감해. 나가서 네 실력을 보여 줘!'],
+  ['When you want to give up', '포기하고 싶은 친구에게', "I know it feels hard right now. But look how far you've come! Take one more small step. I'm cheering for you!", '지금 힘들다는 거 알아. 그래도 네가 얼마나 멀리 왔는지 봐! 작은 한 걸음만 더 가 보자. 내가 응원할게!'],
+  ['Something new', '새로운 일에 도전하는 친구에게', "Starting something new takes courage, and you did it! Don't worry about being the best. Enjoy learning, one step at a time.", '새로운 일을 시작하려면 용기가 필요한데, 네가 해냈어! 최고가 되려고 걱정하지 마. 한 걸음씩 배우는 걸 즐겨 봐.'],
+  ['Slow progress', '생각만큼 늘지 않는 친구에게', "Don't compare yourself with others. You are growing at your own speed, and that is enough. Keep going!", '다른 사람과 비교하지 마. 넌 너만의 속도로 자라고 있고, 그걸로 충분해. 계속 가 보자!'],
+  ['On a lonely day', '외로운 친구에게', "You are not alone. You are an important part of our class, and someone here is always on your side. That's me!", '넌 혼자가 아니야. 넌 우리 반의 소중한 친구고, 여기 언제나 네 편이 있어. 바로 나야!'],
+  ['Good job', '열심히 한 친구에게', "Maybe no one told you this today, so I will. You did a great job! Your hard work matters. Be proud of yourself!", '오늘 아무도 이 말을 안 해 줬을지 모르니 내가 할게. 정말 잘했어! 네 노력은 소중해. 스스로를 자랑스러워해도 돼!'],
+  ['A new day', '새로운 하루를 여는 친구에게', "Today is a fresh start. Smile, stand tall, and believe in yourself. Something good is waiting for you!", '오늘은 새로운 시작이야. 웃고, 어깨를 펴고, 너 자신을 믿어 봐. 좋은 일이 널 기다리고 있어!']];
+const quoteText = (q, by) => `"${q}"\n- ${by}`;
+const meaningOf = text => QUOTES.flatMap(x => x[2]).find(([q, by]) => quoteText(q, by) === text)?.[2] ?? PEPS.find(p => p[2] === text)?.[3];
+function writeView(l) {
+  show(h('div', { class: 'center' }, h('h1', {}, bi('Cheer up your Secret Buddy!', '비밀친구에게 응원 보내기')),
+    h('p', {}, bi('What would you like to send? You can send only one.', '무엇을 보낼까요? 둘 중에서 하나만, 한 번 보낼 수 있습니다.')),
+    btn('Choose a pep talk', '힘이 되는 응원의 말 (pep talk) 고르기', () => pickView(l, 'pep'), 'main'),
+    btn('Choose a quote', '영어 명언 고르기', () => pickView(l, 'quote'), 'main'),
+    btn('Back', '돌아가기', () => studentHome(l))));
+}
+function pickView(l, kind) {
+  l.kind = kind;
+  const pick = (text, big, small, mean) => h('button', { type: 'button', class: 'quote', onclick: () => checkView(l, text) }, h('span', { class: 'en serif', lang: 'en' }, big), small && h('small', {}, small), h('span', { class: 'ko' }, mean));
+  show(h('div', { class: 'teacher narrow' }, h('h1', {}, kind === 'pep' ? bi('Choose a pep talk', '응원의 말 고르기') : bi('Choose a quote', '영어 명언 고르기')),
+    h('p', { class: 'note' }, bi('Pick one your Secret Buddy will like.', '비밀친구에게 힘이 될 것을 하나 골라 누르세요.')),
+    kind === 'pep' ? PEPS.map(([en, ko, text, mean]) => h('section', { class: 'card' }, h('h2', {}, bi(en, ko)), pick(text, text, '', mean)))
+      : QUOTES.map(([en, ko, list]) => h('section', { class: 'card' }, h('h2', {}, bi(en, ko)), list.map(([q, who, mean]) => pick(quoteText(q, who), q, who, mean)))),
+    h('div', {}, btn('Back', '돌아가기', () => writeView(l)))));
+}
+function checkView(l, text) {
+  const err = h('p', { class: 'err', role: 'alert' });
+  const send = btn('Send', '보내기', async () => {
+    send.disabled = back.disabled = true; err.replaceChildren();
+    const out = await post(l.box, { do: 'send', w: l.w, text });
+    if (!send.isConnected) return;
+    if (out.ok) return sentView(l, text);
+    send.disabled = back.disabled = false; err.replaceChildren(...mailWhy(out.error));
+  }, 'main'), back = btn('Choose again', '다시 고르기', () => pickView(l, l.kind));
+  show(h('div', { class: 'center' }, h('h1', {}, bi(`Send this to ${l.buddy}?`, `${l.buddy}에게 이 응원을 보낼까요?`)), paperOf(text),
+    h('p', {}, bi("You can't change it later. Your teacher can read it too.", '보낸 뒤에는 바꿀 수 없습니다. 선생님도 볼 수 있습니다.')), err, h('div', { class: 'row' }, send, back)));
+}
+const paperOf = text => h('div', { class: 'letter' }, h('p', { class: 'ltext serif', lang: 'en' }, text), meaningOf(text) && h('p', { class: 'ko' }, meaningOf(text)));
+function sentView(l, text) {
+  show(h('div', { class: 'center' }, h('h1', {}, bi('Your message was sent!', '응원을 보냈어요!')), paperOf(text), btn('Back', '돌아가기', () => studentHome(l), 'main')));
+}
+function inboxView(l, text) {
+  show(h('div', { class: 'center' }, h('h1', {}, bi('A message for you', '나에게 온 응원')), paperOf(text),
+    h('p', {}, bi('Who could it be? You will find out later!', '누가 보냈을까요? 공개하는 날 알 수 있어요!')), btn('Back', '돌아가기', () => studentHome(l), 'main')));
+}
+// 편지 쓰기와 받은 편지 단추. 편지함이 없는 카드에는 나오지 않는다
+function mailButtons(l) {
+  const box = h('div', { class: 'mailbtns' });
+  const load = async () => {
+    box.replaceChildren(h('p', { class: 'round', role: 'status' }, bi('Checking the letter box...', '편지함을 확인하고 있어요...')));
+    const out = await post(l.box, { do: 'box', w: l.w, r: l.r });
+    if (!box.isConnected) return;
+    if (!out.ok) return box.replaceChildren(h('p', { class: 'err' }, mailWhy(out.error)), btn('Try again', '다시 확인', load, 'small'));
+    box.replaceChildren(out.theirs ? btn('A message came for you!', '응원이 도착했어요!', () => inboxView(l, out.theirs), 'main') : h('p', { class: 'round' }, bi('No message for you yet.', '아직 나에게 온 응원이 없어요.')),
+      out.mine ? btn('See the message I sent', '내가 보낸 응원', () => sentView(l, out.mine)) : l.opened ? btn('Cheer up my buddy', '영어로 응원 보내기', () => writeView(l), 'main')
+        : h('p', { class: 'round' }, bi('Meet your Secret Buddy first, then send a message.', '먼저 나의 비밀친구를 확인하면 응원을 보낼 수 있어요.')));
+  };
+  l.reload = load; setTimeout(load); return box;
 }
 
 /* ========== 7. 교사 화면 ========== */
 let avoidOpen = false; // 피해야 할 짝은 학생과 함께 볼 때를 위해 접어 둔다
 function enterTeacher() { avoidOpen = false; if (!state) load(); teacherView(); }
 const nameOf = id => state.students.find(s => s.id === id).name;
-const linkOf = id => location.href.split('#')[0] + '#' + pack(nameOf(id), nameOf(state.pairs[id]), english);
+function linkOf(id) {
+  const m = mailOn() && state.mail?.ok;
+  return location.href.split('#')[0] + '#' + pack(nameOf(id), nameOf(state.pairs[id]), english, m ? [state.mail.keys[id][0], state.mail.keys[giverOf(id)][1]] : []) + (m ? '.' + state.mailbox.id : '');
+}
 const isLocal = () => !/^https?:$/.test(location.protocol) || /^(localhost|127\.|\[::1\])/.test(location.hostname);
 
 function teacherView() {
@@ -427,7 +616,8 @@ function englishCard() {
   return h('section', { class: 'card' }, h('h2', {}, bi('English activity', '영어 활동 (선택)')),
     h('p', {}, bi('Show English above the Korean.', '켜면 학생 편지와 공개 화면을 포함한 모든 화면에 영어가 함께 나옵니다. 이미 나눠 준 QR 카드는 바뀌지 않으니 카드를 만들기 전에 정해 주세요.')),
     h('div', {}, h('button', { type: 'button', role: 'switch', 'aria-checked': String(english), onclick: () => { english = state.english = !english; save(); teacherView(); } },
-      bi(english ? 'English is on. Turn off' : 'Turn on', english ? '영어 켜짐 · 끄기' : '영어 꺼짐 · 켜기'))));
+      bi(english ? 'English is on. Turn off' : 'Turn on', english ? '영어 켜짐 · 끄기' : '영어 꺼짐 · 켜기'))),
+    english && h('h3', {}, bi('English letter box', '영어 편지함')), english && mailboxPart());
 }
 function setupCards() {
   const err = h('p', { class: 'err', role: 'alert' }), startErr = h('p', { class: 'err', role: 'alert' });
@@ -466,7 +656,6 @@ function setupCards() {
           state.students = state.students.filter(x => x !== s); state.avoid = state.avoid.filter(p => !p.includes(s.id)); redraw();
         } }, '빼기'))))),
     h('section', { class: 'card' }, h('h2', {}, bi('2. Teacher settings', '선생님 설정 (선택)')),
-      h('p', {}, bi('Open this when students are not watching.', '학생이 화면을 보지 않을 때 여세요.')),
       h('div', {}, btn(avoidOpen ? 'Hide' : 'Open', avoidOpen ? '접기' : '열기', () => { avoidOpen = !avoidOpen; teacherView(); }, 'small')),
       ...(!avoidOpen ? [] : [h('h3', {}, bi('Pairs to avoid', '피해야 할 짝')),
       h('p', {}, bi("These two won't draw each other.", '두 학생이 서로를 뽑지 않습니다. 학생에게는 보이지 않습니다.')),
@@ -488,7 +677,7 @@ function startRound() {
   const ids = state.students.map(s => s.id), pairs = assign(ids, state.avoid);
   if (!pairs) return bi('No match is possible.', '이 조건으로는 짝을 정할 수 없습니다. 피해야 할 짝을 줄여 주세요.');
   const d = new Date(), z = n => String(n).padStart(2, '0');
-  Object.assign(state, { status: 'drawing', pairs, order: shuffle(ids), pos: 0, open: false,
+  Object.assign(state, { status: 'drawing', mail: null, pairs, order: shuffle(ids), pos: 0, open: false,
     round: `${d.getFullYear()}.${z(d.getMonth() + 1)}.${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}` });
   return null;
 }
@@ -508,7 +697,8 @@ function roundCards() {
     isLocal() && h('p', { class: 'warn' }, bi("Phones can't open these cards yet.", '아직 연습 상태입니다. 앱을 인터넷에 올린 뒤 그 주소에서 만든 카드만 학생 휴대폰에서 열립니다.')),
     h('section', { class: 'card' }, h('h2', {}, bi('1. QR cards', '학생별 QR 카드')),
       h('p', {}, bi('Print the cards and give each student their own.', '인쇄해서 본인에게만 나눠 주세요. QR을 찍으면 그 학생의 결과가 보이므로 화면이나 카드를 공개하지 마세요.')),
-      h('div', {}, btn('Open the cards', '카드 보기·인쇄', async () => { if (await ask('Show the QR cards on this screen?', 'QR 카드가 화면에 나타납니다. TV에 연결되어 있지 않은지 확인하세요.', 'Show', '보기')) cardsView(); }, 'main'))),
+      h('div', {}, btn('Open the cards', '카드 보기·인쇄', async () => { if (await ask('Show the QR cards on this screen?', 'QR 카드가 화면에 나타납니다. TV에 연결되어 있지 않은지 확인하세요.', 'Show', '보기')) openCards(); }, 'main'))),
+    mailCard(),
     h('section', { class: 'card' }, h('h2', {}, bi('2. Check the pairs', '짝 확인')), h('p', {}, bi('Only when you need to.', '지도에 필요할 때만 확인하세요.')), h('div', {}, toggle), box),
     h('section', { class: 'card' }, h('h2', {}, bi('3. The big reveal', '마니또 공개')),
       h('p', {}, bi('Reveal the Secret Buddies one by one on the big screen.', '교실 화면에서 한 명씩 공개합니다. 중간에 멈춰도 이어집니다.')),
@@ -525,7 +715,8 @@ function roundCards() {
         save(); teacherView();
       }), btn('End this round', '이번 회차 끝내기', async () => {
         if (!await ask('Delete these pairs?', '이번 짝과 카드 자료를 지웁니다. 되돌릴 수 없습니다. 명단과 피해야 할 짝은 남습니다.', 'Delete', '지우고 끝내기')) return;
-        Object.assign(state, { status: 'ready', pairs: {}, order: [], pos: 0, open: false, round: '' }); save(); teacherView();
+        if (state.mailbox && state.mail) post(state.mailbox.id, { do: 'close', key: state.mailbox.key });
+        Object.assign(state, { status: 'ready', mail: null, pairs: {}, order: [], pos: 0, open: false, round: '' }); save(); teacherView();
       })))].filter(Boolean);
 }
 function cardsView() {
