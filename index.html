@@ -121,7 +121,7 @@ button.main.huge{font-size:1.25rem;padding:16px 34px;border-radius:20px;box-shad
 dialog{border:0;border-radius:22px;padding:26px;max-width:min(92vw,460px);color:var(--ink);background:var(--paper);box-shadow:0 20px 60px rgba(60,30,50,.35)}
 dialog::backdrop{background:rgba(67,52,74,.45)}
 dialog .row{justify-content:flex-end;margin-top:20px}
-@media print{body{background:#fff}.noprint{display:none!important}.teacher{padding:0;max-width:none}@page{size:A4 portrait;margin:10mm}.cards{grid-template-columns:repeat(3,1fr);gap:0;padding-right:2px}.qr{border-radius:0;height:68mm;margin:0 -1px -1px 0;padding:2mm;gap:1mm;align-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}.qr svg{width:43mm;height:43mm}}
+@media print{body{background:#fff}.noprint{display:none!important}.teacher{padding:0;max-width:none}@page{size:A4 portrait;margin:8mm}.cards{grid-template-columns:repeat(5,1fr);gap:0;padding-right:2px}.qr{border-radius:0;height:46mm;overflow:hidden;margin:0 -1px -1px 0;padding:1mm;gap:.5mm;align-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}.qr svg{width:33mm;height:33mm}.qr b{font-size:11pt;line-height:1.15}.qr b.long{font-size:7pt}.qr small{font-size:6.5pt;line-height:1.2}.qr small .ko{font-size:1em}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}}
 </style>
 </head>
@@ -737,12 +737,13 @@ function roundCards() {
 function cardsView() {
   show(h('div', { class: 'teacher' },
     h('div', { class: 'row noprint' }, btn('Print', '인쇄', () => print(), 'main'), btn('Back', '돌아가기', teacherView)),
+    h('p', { class: 'noprint' }, bi('30 cards fit on one A4 page. Print at 100%.', 'A4 한 장에 30명까지 들어갑니다. 인쇄할 때 배율은 100%로 두세요.')),
     isLocal() && h('p', { class: 'warn noprint' }, bi('Practice only.', '연습용 카드입니다. 학생 휴대폰에서는 열리지 않습니다.')),
     h('div', { class: 'cards' }, state.students.map(s => {
       const url = linkOf(s.id), copy = btn('Copy link', '링크 복사', async () => {
         try { await navigator.clipboard.writeText(url); copy.replaceChildren(...bi('Copied', '복사됨')); } catch { prompt('링크를 복사하세요', url); }
       }, 'small noprint');
-      return h('div', { class: 'qr' }, h('b', {}, s.name), qrSvg(url), h('small', {}, bi('Scan to open your secret letter.', 'QR을 찍어 비밀 편지를 여세요.')), copy);
+      return h('div', { class: 'qr' }, h('b', { class: s.name.length > 9 ? 'long' : '' }, s.name), qrSvg(url), h('small', {}, bi('Scan to open your secret letter.', 'QR을 찍어 비밀 편지를 여세요.')), copy);
     }))));
 }
 
